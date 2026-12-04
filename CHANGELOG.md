@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format follows
 ### Changed
 
 - Track the engrava 0.7.0 line; the packaged extra and the documented install now name the same version.
+- Track the engrava 0.8.0 line; the packaged extra and the documented install now name the same version.
 
 ## [0.3.0] - 2026-08-11
 
