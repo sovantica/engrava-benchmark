@@ -11,7 +11,7 @@ help:
 	@echo ""
 	@echo "engrava-benchmark — Development Commands"
 	@echo ""
-	@echo "  install      Install package + dev dependencies (with [engrava] extra for the adapter)"
+	@echo "  install      Install package + dev dependencies (with the [engrava] and [openai] extras)"
 	@echo "  lint         Ruff lint check"
 	@echo "  fmt          Ruff format (write changes)"
 	@echo "  fmt-check    Ruff format check (read-only)"
@@ -24,7 +24,7 @@ help:
 
 install:
 	$(PIP) install --upgrade pip
-	$(PIP) install -e ".[dev,engrava]"
+	$(PIP) install -e ".[dev,engrava,openai]"
 	@echo ">> Done. Run 'make check' to verify the quality gate."
 
 clean:
