@@ -10,6 +10,12 @@ All notable changes to this project are documented here. Format follows
 - Track the engrava 0.7.0 line; the packaged extra and the documented install now name the same version.
 - Track the engrava 0.8.0 line; the packaged extra and the documented install now name the same version.
 
+### Fixed
+
+- The documented install now brings everything the canonical run needs: the `engrava` extra
+  names engrava's `embeddings-openai` extra (httpx, which the openai SDK no longer pulls in), and
+  `make install` adds the `openai` extra for the reader and judge.
+
 ## [0.3.0] - 2026-08-11
 
 ### Added

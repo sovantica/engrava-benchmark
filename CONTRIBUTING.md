@@ -8,7 +8,7 @@ tooling) and **results** (benchmark numbers).
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-make install        # installs dev deps + the engrava extra
+make install        # installs dev deps + the engrava and openai extras
 make check          # lint + format check + typecheck + tests + result validation
 ```
 
