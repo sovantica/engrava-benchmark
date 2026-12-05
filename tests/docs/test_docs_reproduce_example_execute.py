@@ -10,7 +10,7 @@ publicly falsify that promise. This module makes the promise self-checking.
 The full recipe is *paid* (OpenAI-direct reader + judge + embedder), so it cannot
 run in CI. Instead the paid bare ``python runners/longmemeval/run.py`` line is
 executed as its free offline form ``python runners/longmemeval/run.py --smoke
---results-dir results`` (fixture dataset + a local MiniLM embedder + mock
+--results-dir results --date 2000-01-01`` (fixture dataset + a local MiniLM embedder + mock
 reader/judge), with ``OPENAI_API_KEY`` and the dataset env var unset — zero API
 spend. That command is what emits the bundle; ``make validate`` and ``make
 leaderboard`` then run against **that** command's own output. The test asserts a
@@ -75,8 +75,11 @@ BARE_RUN_CMD = "python runners/longmemeval/run.py"
 DOCUMENTED_SMOKE_CMD = "python runners/longmemeval/run.py --smoke"
 # The offline-safe form the test actually runs: the free smoke path, but emitting
 # into an isolated results dir inside the throwaway copy (so the documented command
-# produces the very bundle `make validate` / `make leaderboard` then act on).
-OFFLINE_RUN_CMD = f"{DOCUMENTED_SMOKE_CMD} --results-dir results"
+# produces the very bundle `make validate` / `make leaderboard` then act on). The fixed
+# date keeps the smoke row's result_id apart from a published row: the default date is
+# today (UTC), so on the day a real run of the pinned version lands, the two would share
+# an id and the smoke row would overwrite it instead of appearing as a new row.
+OFFLINE_RUN_CMD = f"{DOCUMENTED_SMOKE_CMD} --results-dir results --date 2000-01-01"
 
 # The engrava pin in the reproduce block: ``pip install "engrava==X.Y.Z"``.
 ENGRAVA_PIN_RE = re.compile(r"engrava==([0-9][0-9A-Za-z.\-]*)")
