@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "result_id": "lme-s_engrava_0.8.0_2026-12-04",
+  "system": "Engrava",
+  "system_version": "0.8.0",
+  "tier": "engrava",
+  "provenance": "sovantica-run",
+  "verification_status": "unverified",
+  "benchmark": "longmemeval",
+  "benchmark_version": "v1",
+  "dataset_revision": "longmemeval_s_cleaned@sha256:d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "split": "s_full_500",
+  "partial": false,
+  "date": "2026-12-04",
+  "engrava_version": "0.8.0",
+  "engrava_dist_hash": "sha256:0a1581a9cb0ef03e8741c457c774ed24449d6ee2e4b94fda2e15130e26ea3318",
+  "runner_commit": "engrava-benchmark@fc146a4",
+  "harness": {
+    "name": "longmemeval-official",
+    "source": "in-repo",
+    "version": "engrava-benchmark@fc146a4"
+  },
+  "system_config": {
+    "adapter": "engrava_adapter",
+    "embedder": "text-embedding-3-small",
+    "embedder_endpoint": "api.openai.com",
+    "memory_pipeline_llms": [],
+    "params": {
+      "embedder_spec": "openai:text-embedding-3-small"
+    }
+  },
+  "group": "A",
+  "reader_model": "gpt-4o",
+  "reader_snapshot": "gpt-4o-2024-08-06",
+  "reader_endpoint": "api.openai.com",
+  "reader_sampling": {
+    "temperature": 0.0
+  },
+  "judge_model": "gpt-4o",
+  "judge_snapshot": "gpt-4o-2024-08-06",
+  "judge_endpoint": "api.openai.com",
+  "scorer_version": "longmemeval@9e0b455f4ef0e2ab8f2e582289761153549043fc",
+  "reader_version": "longmemeval@9e0b455f4ef0e2ab8f2e582289761153549043fc",
+  "retriever": "search_hybrid",
+  "granularity": "turn",
+  "top_k": 20,
+  "ingestion_regime": "one-thought-per-user-turn",
+  "metrics": {
+    "overall_micro": 0.83,
+    "macro": 0.8221916971916973,
+    "abstention": {
+      "accuracy": 0.7666666666666667,
+      "n": 30
+    },
+    "per_category": {
+      "single-session-user": {
+        "accuracy": 0.9714285714285714,
+        "n": 70
+      },
+      "single-session-assistant": {
+        "accuracy": 0.8928571428571429,
+        "n": 56
+      },
+      "single-session-preference": {
+        "accuracy": 0.6,
+        "n": 30
+      },
+      "knowledge-update": {
+        "accuracy": 0.8974358974358975,
+        "n": 78
+      },
+      "temporal-reasoning": {
+        "accuracy": 0.849624060150376,
+        "n": 133
+      },
+      "multi-session": {
+        "accuracy": 0.7218045112781954,
+        "n": 133
+      }
+    }
+  },
+  "n": 500,
+  "reproduction_artifact_url": "results/longmemeval-s/longmemeval-official/engrava/lme-s_engrava_0.8.0_2026-12-04/",
+  "artifact_checksum": "sha256:e46025716257dcd63845f1e403d8a7cf973496df8c4701e7df086cebb8007e3f",
+  "artifact_license": "MIT",
+  "citation": null,
+  "notes": ""
+}
