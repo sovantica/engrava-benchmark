@@ -49,7 +49,7 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -230,9 +230,10 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
     Executes, in a throwaway copy of the repo and with zero API spend, the free
     offline runner command (``--smoke --results-dir results``), then ``make
     validate`` and ``make leaderboard``. The runner command itself emits the bundle
-    the make steps act on, and the test asserts a fresh row appeared — so a runner
-    that stops emitting fails here rather than passing on a stale bundle. The real
-    working tree is asserted untouched.
+    the make steps act on. It runs on its own first, and the test asserts it added a
+    fresh row and bundle before any make step runs — so a runner that stops emitting
+    fails here rather than passing on a stale bundle. The real working tree is
+    asserted untouched.
     """
     pytest.importorskip("engrava")
     pytest.importorskip("aiosqlite")
@@ -253,31 +254,24 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
     # The runner names its row after the split, the engrava version and the run date
     # (today, UTC). A published row of the pinned version whose run date is today has
     # that same result_id, and the smoke row would overwrite it instead of appearing as
-    # a new one; take it out of the copy so the runner's own emission is what appears.
-    today = datetime.now(tz=UTC).strftime("%Y-%m-%d")
-    _drop_row(copy_results, run_mod._default_result_id(today))  # noqa: SLF001
+    # a new one. Take it out of the copy, for today and for tomorrow (the date the
+    # runner reads if UTC midnight passes first), so the runner's own emission is what
+    # appears.
+    now = datetime.now(tz=UTC)
+    for day in (now, now + timedelta(days=1)):
+        result_id = run_mod._default_result_id(day.strftime("%Y-%m-%d"))
+        _drop_row(copy_results, result_id)
     rows_before = _result_rows(copy_results)
 
     # Build the offline command list from the README recipe (not hard-coded) and run
-    # it as one script, from the copy, with the paid env vars unset. The runner step
-    # emits into the copy's results/ (via --results-dir); make validate/leaderboard
-    # then act on THAT freshly emitted bundle.
+    # it from the copy, with the paid env vars unset. The runner step emits into the
+    # copy's results/ (via --results-dir) and runs on its own first, so its row is
+    # checked before any make step can touch results/; make validate/leaderboard then
+    # act on THAT freshly emitted bundle.
     commands = _offline_commands(_reproduce_block())
-    script = "set -euo pipefail\n" + "\n".join(commands) + "\n"
-    completed = subprocess.run(  # noqa: S603 — repo-authored recipe, fixed argv
-        ["bash", "-c", script],  # noqa: S607 — bash resolved from PATH by design
-        check=False,
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        timeout=_RUN_TIMEOUT_S,
-        env=_offline_env(),
-    )
-    assert completed.returncode == 0, (
-        "the offline reproduce recipe exited "
-        f"{completed.returncode}.\n--- script ---\n{script}"
-        f"\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}"
-    )
+    assert OFFLINE_RUN_CMD in commands, f"no runner step in the recipe: {commands}"
+    split = commands.index(OFFLINE_RUN_CMD) + 1
+    completed = _run_recipe_part(commands[:split], repo)
 
     # The documented runner command must have emitted its OWN bundle: a fresh row plus
     # its sibling artifact directory. A runner that regressed to emit nothing (yet
@@ -292,6 +286,8 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
     assert new_row.with_suffix("").is_dir(), (
         f"emitted row {new_row.name} has no sibling artifact bundle directory"
     )
+
+    _run_recipe_part(commands[split:], repo)
 
     # make leaderboard rewrote the copy's leaderboard; the smoke row stays unverified
     # so it is correctly NOT promoted onto the board.
@@ -427,8 +423,40 @@ def _offline_env() -> dict[str, str]:
     return env
 
 
+def _run_recipe_part(commands: list[str], repo: Path) -> subprocess.CompletedProcess[str]:
+    """Run part of the offline recipe as one fail-fast script and assert a clean exit.
+
+    Args:
+        commands: Offline recipe commands, in documented order.
+        repo: The throwaway copy to run them from.
+
+    Returns:
+        The completed process, for its output.
+
+    """
+    script = "set -euo pipefail\n" + "\n".join(commands) + "\n"
+    completed = subprocess.run(  # noqa: S603 — repo-authored recipe, fixed argv
+        ["bash", "-c", script],  # noqa: S607 — bash resolved from PATH by design
+        check=False,
+        capture_output=True,
+        text=True,
+        cwd=repo,
+        timeout=_RUN_TIMEOUT_S,
+        env=_offline_env(),
+    )
+    assert completed.returncode == 0, (
+        "the offline reproduce recipe exited "
+        f"{completed.returncode}.\n--- script ---\n{script}"
+        f"\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}"
+    )
+    return completed
+
+
 def _drop_row(results_dir: Path, result_id: str) -> None:
-    """Delete the row ``<result_id>.json`` and its bundle directory, wherever they sit.
+    """Delete the row ``<result_id>.json`` and the bundle directory ``<result_id>/``.
+
+    Each is removed on its own, so a bundle directory without its row goes too, and a
+    removal error fails the test rather than leaving a stale bundle behind.
 
     Args:
         results_dir: A ``results/`` root (inside the throwaway copy).
@@ -436,8 +464,11 @@ def _drop_row(results_dir: Path, result_id: str) -> None:
 
     """
     for row in results_dir.glob(f"*/*/*/{result_id}.json"):
-        shutil.rmtree(row.with_suffix(""), ignore_errors=True)
         row.unlink()
+    for bundle in results_dir.glob(f"*/*/*/{result_id}"):
+        shutil.rmtree(bundle)
+    left = [*results_dir.glob(f"*/*/*/{result_id}.json"), *results_dir.glob(f"*/*/*/{result_id}")]
+    assert not left, f"could not clear {result_id} from the copy: {left}"
 
 
 def _result_rows(results_dir: Path) -> set[str]:
