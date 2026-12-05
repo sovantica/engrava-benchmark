@@ -10,12 +10,14 @@ publicly falsify that promise. This module makes the promise self-checking.
 The full recipe is *paid* (OpenAI-direct reader + judge + embedder), so it cannot
 run in CI. Instead the paid bare ``python runners/longmemeval/run.py`` line is
 executed as its free offline form ``python runners/longmemeval/run.py --smoke
---results-dir results --date 2000-01-01`` (fixture dataset + a local MiniLM embedder + mock
+--results-dir results`` (fixture dataset + a local MiniLM embedder + mock
 reader/judge), with ``OPENAI_API_KEY`` and the dataset env var unset — zero API
 spend. That command is what emits the bundle; ``make validate`` and ``make
-leaderboard`` then run against **that** command's own output. The test asserts a
-fresh row appeared, so a runner that stops emitting (yet still exits 0) fails here
-instead of being masked by a pre-seeded bundle.
+leaderboard`` then run against **that** command's own output. The test asserts the
+command wrote exactly one row, so a runner that stops emitting (yet still exits 0)
+fails here instead of being masked by a pre-seeded bundle. The row is usually new; on
+the UTC day a real run of the pinned engrava version is committed, the smoke row takes
+the same ``result_id`` (split, version, today's date) and rewrites that row in the copy.
 
 Isolation
 ---------
@@ -75,11 +77,8 @@ BARE_RUN_CMD = "python runners/longmemeval/run.py"
 DOCUMENTED_SMOKE_CMD = "python runners/longmemeval/run.py --smoke"
 # The offline-safe form the test actually runs: the free smoke path, but emitting
 # into an isolated results dir inside the throwaway copy (so the documented command
-# produces the very bundle `make validate` / `make leaderboard` then act on). The fixed
-# date keeps the smoke row's result_id apart from a published row: the default date is
-# today (UTC), so on the day a real run of the pinned version lands, the two would share
-# an id and the smoke row would overwrite it instead of appearing as a new row.
-OFFLINE_RUN_CMD = f"{DOCUMENTED_SMOKE_CMD} --results-dir results --date 2000-01-01"
+# produces the very bundle `make validate` / `make leaderboard` then act on).
+OFFLINE_RUN_CMD = f"{DOCUMENTED_SMOKE_CMD} --results-dir results"
 
 # The engrava pin in the reproduce block: ``pip install "engrava==X.Y.Z"``.
 ENGRAVA_PIN_RE = re.compile(r"engrava==([0-9][0-9A-Za-z.\-]*)")
@@ -231,8 +230,9 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
     Executes, in a throwaway copy of the repo and with zero API spend, the free
     offline runner command (``--smoke --results-dir results``), then ``make
     validate`` and ``make leaderboard``. The runner command itself emits the bundle
-    the make steps act on, and the test asserts a fresh row appeared — so a runner
-    that stops emitting fails here rather than passing on a stale bundle. The real
+    the make steps act on, and the test asserts it wrote exactly one row (new, or a
+    same-day row of the pinned version rewritten) — so a runner that stops emitting
+    fails here rather than passing on a stale bundle. The real
     working tree is asserted untouched.
     """
     pytest.importorskip("engrava")
@@ -274,16 +274,19 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
         f"\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}"
     )
 
-    # The documented runner command must have emitted its OWN bundle: a fresh row plus
+    # The documented runner command must have emitted its OWN bundle: one row plus
     # its sibling artifact directory. A runner that regressed to emit nothing (yet
-    # exited 0) fails HERE — the make steps alone would not catch it.
-    new_rows = _result_rows(copy_results) - rows_before
-    assert len(new_rows) == 1, (
-        "the reproduce recipe's runner step did not emit exactly one new result row "
-        f"(new rows: {sorted(new_rows)}); a broken --smoke emission would be masked "
+    # exited 0) fails HERE — the make steps alone would not catch it. A row counts as
+    # emitted when it is new or its content changed: on the UTC day a real row of the
+    # pinned version is committed, the smoke row has the same result_id and rewrites it.
+    rows_after = _result_rows(copy_results)
+    emitted = sorted(row for row, digest in rows_after.items() if rows_before.get(row) != digest)
+    assert len(emitted) == 1, (
+        "the reproduce recipe's runner step did not emit exactly one new or rewritten "
+        f"result row (emitted: {emitted}); a broken --smoke emission would be masked "
         f"otherwise.\n--- stdout ---\n{completed.stdout}"
     )
-    new_row = copy_results / next(iter(new_rows))
+    new_row = copy_results / emitted[0]
     assert new_row.with_suffix("").is_dir(), (
         f"emitted row {new_row.name} has no sibling artifact bundle directory"
     )
@@ -422,22 +425,22 @@ def _offline_env() -> dict[str, str]:
     return env
 
 
-def _result_rows(results_dir: Path) -> set[str]:
-    """Return the partitioned result-row files under ``results_dir``, as posix strings.
+def _result_rows(results_dir: Path) -> dict[str, str]:
+    """Return the partitioned result-row files under ``results_dir`` with their sha256.
 
     Only depth-4 rows (``<benchmark>/<harness>/<system>/<id>.json``) are counted, so
     the generated ``leaderboard.json`` and bundle components are ignored. Used to
-    detect the row a runner step freshly emits.
+    detect the row a runner step emits, whether new or rewritten in place.
 
     Args:
         results_dir: A ``results/`` root (inside the throwaway copy).
 
     Returns:
-        The set of row paths relative to ``results_dir``.
+        A mapping of row path relative to ``results_dir`` -> sha256 hex digest.
 
     """
     return {
-        p.relative_to(results_dir).as_posix()
+        p.relative_to(results_dir).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in results_dir.glob("*/*/*/*.json")
         if p.is_file()
     }
