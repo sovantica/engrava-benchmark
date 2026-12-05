@@ -13,11 +13,9 @@ executed as its free offline form ``python runners/longmemeval/run.py --smoke
 --results-dir results`` (fixture dataset + a local MiniLM embedder + mock
 reader/judge), with ``OPENAI_API_KEY`` and the dataset env var unset — zero API
 spend. That command is what emits the bundle; ``make validate`` and ``make
-leaderboard`` then run against **that** command's own output. The test asserts the
-command wrote exactly one row, so a runner that stops emitting (yet still exits 0)
-fails here instead of being masked by a pre-seeded bundle. The row is usually new; on
-the UTC day a real run of the pinned engrava version is committed, the smoke row takes
-the same ``result_id`` (split, version, today's date) and rewrites that row in the copy.
+leaderboard`` then run against **that** command's own output. The test asserts a
+fresh row appeared, so a runner that stops emitting (yet still exits 0) fails here
+instead of being masked by a pre-seeded bundle.
 
 Isolation
 ---------
@@ -51,12 +49,14 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
+from runners.longmemeval import run as run_mod
 from tests.docs._md_blocks import REPO_ROOT, ShellBlock, block_with_anchor
 
 if TYPE_CHECKING:
@@ -230,9 +230,8 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
     Executes, in a throwaway copy of the repo and with zero API spend, the free
     offline runner command (``--smoke --results-dir results``), then ``make
     validate`` and ``make leaderboard``. The runner command itself emits the bundle
-    the make steps act on, and the test asserts it wrote exactly one row (new, or a
-    same-day row of the pinned version rewritten) — so a runner that stops emitting
-    fails here rather than passing on a stale bundle. The real
+    the make steps act on, and the test asserts a fresh row appeared — so a runner
+    that stops emitting fails here rather than passing on a stale bundle. The real
     working tree is asserted untouched.
     """
     pytest.importorskip("engrava")
@@ -251,6 +250,12 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
     repo = tmp_path / "engrava-benchmark"
     shutil.copytree(REPO_ROOT, repo, ignore=_COPY_IGNORE)
     copy_results = repo / "results"
+    # The runner names its row after the split, the engrava version and the run date
+    # (today, UTC). A published row of the pinned version whose run date is today has
+    # that same result_id, and the smoke row would overwrite it instead of appearing as
+    # a new one; take it out of the copy so the runner's own emission is what appears.
+    today = datetime.now(tz=UTC).strftime("%Y-%m-%d")
+    _drop_row(copy_results, run_mod._default_result_id(today))  # noqa: SLF001
     rows_before = _result_rows(copy_results)
 
     # Build the offline command list from the README recipe (not hard-coded) and run
@@ -274,19 +279,16 @@ def test_reproduce_example_executes_offline(tmp_path: Path) -> None:
         f"\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}"
     )
 
-    # The documented runner command must have emitted its OWN bundle: one row plus
+    # The documented runner command must have emitted its OWN bundle: a fresh row plus
     # its sibling artifact directory. A runner that regressed to emit nothing (yet
-    # exited 0) fails HERE — the make steps alone would not catch it. A row counts as
-    # emitted when it is new or its content changed: on the UTC day a real row of the
-    # pinned version is committed, the smoke row has the same result_id and rewrites it.
-    rows_after = _result_rows(copy_results)
-    emitted = sorted(row for row, digest in rows_after.items() if rows_before.get(row) != digest)
-    assert len(emitted) == 1, (
-        "the reproduce recipe's runner step did not emit exactly one new or rewritten "
-        f"result row (emitted: {emitted}); a broken --smoke emission would be masked "
+    # exited 0) fails HERE — the make steps alone would not catch it.
+    new_rows = _result_rows(copy_results) - rows_before
+    assert len(new_rows) == 1, (
+        "the reproduce recipe's runner step did not emit exactly one new result row "
+        f"(new rows: {sorted(new_rows)}); a broken --smoke emission would be masked "
         f"otherwise.\n--- stdout ---\n{completed.stdout}"
     )
-    new_row = copy_results / emitted[0]
+    new_row = copy_results / next(iter(new_rows))
     assert new_row.with_suffix("").is_dir(), (
         f"emitted row {new_row.name} has no sibling artifact bundle directory"
     )
@@ -425,22 +427,35 @@ def _offline_env() -> dict[str, str]:
     return env
 
 
-def _result_rows(results_dir: Path) -> dict[str, str]:
-    """Return the partitioned result-row files under ``results_dir`` with their sha256.
+def _drop_row(results_dir: Path, result_id: str) -> None:
+    """Delete the row ``<result_id>.json`` and its bundle directory, wherever they sit.
+
+    Args:
+        results_dir: A ``results/`` root (inside the throwaway copy).
+        result_id: The id of the row to remove; absent ids are a no-op.
+
+    """
+    for row in results_dir.glob(f"*/*/*/{result_id}.json"):
+        shutil.rmtree(row.with_suffix(""), ignore_errors=True)
+        row.unlink()
+
+
+def _result_rows(results_dir: Path) -> set[str]:
+    """Return the partitioned result-row files under ``results_dir``, as posix strings.
 
     Only depth-4 rows (``<benchmark>/<harness>/<system>/<id>.json``) are counted, so
     the generated ``leaderboard.json`` and bundle components are ignored. Used to
-    detect the row a runner step emits, whether new or rewritten in place.
+    detect the row a runner step freshly emits.
 
     Args:
         results_dir: A ``results/`` root (inside the throwaway copy).
 
     Returns:
-        A mapping of row path relative to ``results_dir`` -> sha256 hex digest.
+        The set of row paths relative to ``results_dir``.
 
     """
     return {
-        p.relative_to(results_dir).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+        p.relative_to(results_dir).as_posix()
         for p in results_dir.glob("*/*/*/*.json")
         if p.is_file()
     }
