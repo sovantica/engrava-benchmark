@@ -117,6 +117,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Every result ships a reproduction artifa
 provenance label; numbers from different readers/judges are never shown as directly
 rank-comparable.
 
+## Questions
+
+Ask in [GitHub Discussions](https://github.com/sovantica/engrava-benchmark/discussions). Report bugs as [issues](https://github.com/sovantica/engrava-benchmark/issues). We answer within two working days.
+
+More in the [documentation](https://docs.engrava.ai/) and on [engrava.ai](https://engrava.ai/).
+
 ## License
 
 [MIT](LICENSE). Reproduction artifacts declare their own `artifact_license`.
