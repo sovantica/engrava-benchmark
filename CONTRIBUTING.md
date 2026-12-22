@@ -67,6 +67,10 @@ visibility. External contributors need no extra setup; reviewers backstop it.
 - Type hints + Google-style docstrings on public symbols.
 - No `# type: ignore` without a justification comment.
 
+## Reporting a vulnerability
+
+Do not open a public issue for a security problem. Follow [SECURITY.md](SECURITY.md).
+
 ## License
 
 By contributing you agree your contributions are licensed under the repo's
