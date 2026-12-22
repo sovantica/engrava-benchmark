@@ -10,9 +10,9 @@ comparable to other LongMemEval-V2 results only to the extent the upstream harne
 
 ## Files
 
-- `run.py` — resolves `--mode`, builds the upstream harness command, runs it, and (in
+- `run.py`: resolves `--mode`, builds the upstream harness command, runs it, and (in
   `retrieval` mode) extracts a ranked retrieval log from what the harness wrote.
-- `retrieval_log.py` — reduces the harness's `prompt_rows.jsonl` to the benchmark-agnostic
+- `retrieval_log.py`: reduces the harness's `prompt_rows.jsonl` to the benchmark-agnostic
   `{question_id: [item_key, ...]}` shape that `runners/retrieval_diff.py` compares.
 
 ## Requirements
@@ -25,12 +25,12 @@ export LME_V2_HARNESS_DIR=/path/to/LongMemEval-V2   # or pass --harness-dir
 
 Run it with that checkout's own environment. It carries multimodal prompt-build dependencies this
 repository does not declare, so a run from an environment lacking them fails during prompt
-assembly — after the embedding work is already done and paid for. The runner puts this repository
+assembly, after the embedding work is already done and paid for. The runner puts this repository
 on `sys.path` itself, so it does not need to be installed into that environment.
 
 **Install the memory shim into the harness first.** The harness loads Engrava through
 `memory_modules/engrava_memory.py`, which this repository owns but does not vendor into your
-checkout — see [the integration's README](../../integrations/longmemeval_v2/README.md) for the
+checkout; see [the integration's README](../../integrations/longmemeval_v2/README.md) for the
 copy step. A stale copy is the failure to watch for: it fails deep inside a run, after the
 retrieval work, with an error about the memory backend rather than about the copy.
 
@@ -41,7 +41,7 @@ runner:
 
 - **Cheap does not mean quick here.** The mode table in that README reads cost as LLM spend, and on
   that axis `smoke` and `plumbing` are free. On wall clock they are not: the upstream harness loads
-  the whole `trajectories.jsonl` on every run — currently about **1.2 GB** — regardless of how many
+  the whole `trajectories.jsonl` on every run (currently about **1.2 GB**), regardless of how many
   questions you asked for. A two-question `smoke` therefore takes minutes, and on a loaded machine
   considerably longer. It is a wiring check, not a fast one; if it seems to hang, check the load
   before assuming it has.

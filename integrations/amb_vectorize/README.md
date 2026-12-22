@@ -108,7 +108,7 @@ gold answers, raw provider responses, and absolute local paths.
 
 Before adding any AMB result artifact to `engrava-benchmark`, remove local
 filesystem paths and keep only reviewed public data. Public files should use
-repo-relative paths, upstream-package-relative paths, or checksums — never a
+repo-relative paths, upstream-package-relative paths, or checksums. Never a
 local absolute path, and never gold-answer leakage.
 
 The harness slug for AMB runs produced through this integration is
