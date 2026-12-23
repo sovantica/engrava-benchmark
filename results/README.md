@@ -6,22 +6,22 @@ Machine-readable benchmark results, one JSON object per result.
 
 ```
 results/
-├── schema/
-│   └── results.schema.json
-└── <benchmark>/                    # canonical benchmark slug, e.g. longmemeval-s
-    └── <harness>/                  # canonical harness slug, e.g. longmemeval-official
-        └── <system>/               # canonical system slug, e.g. engrava
-            ├── <result_id>.json    # result row
-            └── <result_id>/        # sibling reproduction artifact bundle
-                ├── manifest.json
-                ├── config.json
-                ├── hypotheses.jsonl
-                ├── judge_labels.jsonl
-                └── retrieval_log.jsonl
+|-- schema/
+|   `-- results.schema.json
+`-- <benchmark>/                    # canonical benchmark slug, e.g. longmemeval-s
+    `-- <harness>/                  # canonical harness slug, e.g. longmemeval-official
+        `-- <system>/               # canonical system slug, e.g. engrava
+            |-- <result_id>.json    # result row
+            `-- <result_id>/        # sibling reproduction artifact bundle
+                |-- manifest.json
+                |-- config.json
+                |-- hypotheses.jsonl
+                |-- judge_labels.jsonl
+                `-- retrieval_log.jsonl
 ```
 
-- **No flat dump:** a result JSON never lives directly under `results/` — only
-  `schema/` and `<benchmark>/<harness>/<system>/…` are allowed.
+- **No flat dump:** a result JSON never lives directly under `results/`. Only
+  `schema/` and `<benchmark>/<harness>/<system>/...` are allowed.
 - The `<benchmark>`, `<harness>`, and `<system>` directory segments are the row's own
   **canonical slugs**, so the path is a faithful projection of the content (no
   independent label that can drift). The registered slugs live in
@@ -30,45 +30,45 @@ results/
   rejected at validation).
 - The **harness** (runner) is a first-class axis: it fixes the reader, judge, prompt,
   context format, and scorer, so it changes what a number *means*. It is therefore both
-  a path segment AND part of the comparability key — cross-harness rows are never
+  a path segment AND part of the comparability key, so cross-harness rows are never
   co-ranked.
-- **`result_id` is globally unique** across the whole `results/` tree — it is the stable
+- **`result_id` is globally unique** across the whole `results/` tree. It is the stable
   render key and is collision-safe across configs, readers, and dates, so two rows can
   never share one even in different directories.
 
 ## Tooling
 
-- **Schema:** [`schema/results.schema.json`](schema/results.schema.json) — every result
+- **Schema:** [`schema/results.schema.json`](schema/results.schema.json): every result
   is validated against it (structure, enums, required fields, the
   provenance/judge/citation conditionals).
-- **Validate locally:** `make validate` (or `python scripts/validate_results.py`) —
+- **Validate locally:** `make validate` (or `python scripts/validate_results.py`) checks the
   schema + cross-field rules + the layout rules (slug shape, path/content agreement,
   global `result_id` uniqueness).
 - **Aggregate:** `leaderboard.json` (repo root) is generated from the **verified** rows
-  in the tree — `make leaderboard`. It reads only result rows
+  in the tree by `make leaderboard`. It reads only result rows
   (`results/<benchmark>/<harness>/<system>/<result_id>.json`); artifact `config.json`
   and `manifest.json` files are never treated as result rows. Rows with
   `verification_status` other than `verified` are excluded. Comparability segmentation
-  is keyed off in-file fields, not directory position — and the harness is now both a
+  is keyed off in-file fields, not directory position, and the harness is now both a
   path segment AND part of that comparability key.
 
 ## Per-row provenance
 
 Every row carries a `provenance` label:
 
-- `sovantica-run` — produced by the maintainers against the public `engrava` package,
+- `sovantica-run`: produced by the maintainers against the public `engrava` package,
   judged by the official `gpt-4o-2024-08-06` via `api.openai.com`, with a reproduction
   artifact. (Currently the only kind of row.)
-- `vendor-reported` / `community-submitted` — reserved; these require a `citation` block.
+- `vendor-reported` / `community-submitted`: reserved; these require a `citation` block.
 
-Every row also carries a `harness` provenance block — `{name, source, version}`:
+Every row also carries a `harness` provenance block, `{name, source, version}`:
 
-- `name` — the canonical harness slug (must be registered in
+- `name`: the canonical harness slug (must be registered in
   [`../scripts/canonical_slugs.py`](../scripts/canonical_slugs.py)) and agrees with the
   `<harness>` path segment.
-- `source` — the harness origin: `in-repo` for this repo's native runner, or a URL for
+- `source`: the harness origin: `in-repo` for this repo's native runner, or a URL for
   an external runner we pull.
-- `version` — the exact ref the run used. For the native runner this is the
+- `version`: the exact ref the run used. For the native runner this is the
   `engrava-benchmark@<sha>` runner commit; for an external runner it is that runner's
   pinned version.
 

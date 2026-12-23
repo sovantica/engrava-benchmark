@@ -18,12 +18,12 @@ make check          # lint + format check + typecheck + tests + result validatio
 
 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/):
 `<type>(<scope>): <description>`. Types: `feat`, `fix`, `perf`, `docs`, `style`,
-`refactor`, `test`, `build`, `ci`, `chore`, `revert`. Header ≤ 100 chars. Commitlint
+`refactor`, `test`, `build`, `ci`, `chore`, `revert`. Header at most 100 chars. Commitlint
 validates PR titles and commits in CI.
 
 Assume every commit message, PR title, branch name, comment, and docstring is
-world-visible — keep them generic and public-safe. Branch names: `<type>/<kebab>`,
-lowercase, ≤ 50 chars, no exotic identifiers. Use `results/<kebab>` for changes
+world-visible: keep them generic and public-safe. Branch names: `<type>/<kebab>`,
+lowercase, at most 50 chars, no exotic identifiers. Use `results/<kebab>` for changes
 that primarily add or update benchmark result rows and their reproduction artifacts.
 Result-row PRs use `chore(results): ...` because they are data updates, not feature
 releases.
@@ -33,7 +33,7 @@ releases.
 To benchmark your own memory database, implement
 [`MemoryAdapter`](adapters/base.py) in `adapters/<your_db>.py` (`ingest` + `search`)
 and follow the [adapter guide](adapters/README.md). An adapter owns **only** the memory
-layer — it must not touch the reader, the prompt, the judge, or the scorer, and must not
+layer: it must not touch the reader, the prompt, the judge, or the scorer, and must not
 read benchmark answers/labels. A counted improvement lives behind `ingest`/`search`.
 
 ## Contributing a result
@@ -66,6 +66,10 @@ visibility. External contributors need no extra setup; reviewers backstop it.
 - `ruff` clean (lint + format); `mypy --strict` clean.
 - Type hints + Google-style docstrings on public symbols.
 - No `# type: ignore` without a justification comment.
+
+## Reporting a vulnerability
+
+Do not open a public issue for a security problem. Follow [SECURITY.md](SECURITY.md).
 
 ## License
 

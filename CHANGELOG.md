@@ -5,10 +5,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
+### Added
+
+- Issue templates, a pull request template with the result-row checklist, and a security policy. Questions go to GitHub Discussions.
+
 ### Changed
 
 - Track the engrava 0.7.0 line; the packaged extra and the documented install now name the same version.
 - Track the engrava 0.8.0 line; the packaged extra and the documented install now name the same version.
+- The README says on its first screen what the repository is for, links the published results and gives the cost and time of a full run.
 
 ### Fixed
 

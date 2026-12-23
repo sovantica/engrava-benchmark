@@ -1,4 +1,4 @@
-# Official LongMemEval scorer — upstream pin
+# Official LongMemEval scorer: upstream pin
 
 The judge prompts and metric semantics used by this runner are the **official,
 unmodified** LongMemEval evaluation contract.
@@ -6,9 +6,9 @@ unmodified** LongMemEval evaluation contract.
 - **Upstream repo:** https://github.com/xiaowu0162/LongMemEval
 - **Pinned commit:** `9e0b455f4ef0e2ab8f2e582289761153549043fc`
 - **Official files:**
-  - `src/evaluation/evaluate_qa.py` — the GPT-4o judge + per-question-type prompts
+  - `src/evaluation/evaluate_qa.py`: the GPT-4o judge + per-question-type prompts
     (`get_anscheck_prompt`).
-  - `src/evaluation/print_qa_metrics.py` — overall-micro / task-macro / abstention
+  - `src/evaluation/print_qa_metrics.py`: overall-micro / task-macro / abstention
     aggregation.
 
 This is the value recorded as `scorer_version` in every emitted result:
@@ -19,7 +19,7 @@ This is the value recorded as `scorer_version` in every emitted result:
 The runner does **not** fork or alter the official scoring logic:
 
 - `evaluate_qa.py` in this directory carries the **verbatim** per-question-type judge
-  prompt builder (`get_anscheck_prompt`) from the pinned commit — the prompt strings
+  prompt builder (`get_anscheck_prompt`) from the pinned commit. The prompt strings
   are the official scoring contract and must be byte-faithful, so the judge asks the
   exact official question. They are reproduced here (not re-authored) and marked as
   upstream-verbatim.
