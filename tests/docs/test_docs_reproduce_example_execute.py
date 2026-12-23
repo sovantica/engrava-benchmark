@@ -80,8 +80,9 @@ DOCUMENTED_SMOKE_CMD = "python runners/longmemeval/run.py --smoke"
 # produces the very bundle `make validate` / `make leaderboard` then act on).
 OFFLINE_RUN_CMD = f"{DOCUMENTED_SMOKE_CMD} --results-dir results"
 
-# The engrava pin in the reproduce block: ``pip install "engrava==X.Y.Z"``.
-ENGRAVA_PIN_RE = re.compile(r"engrava==([0-9][0-9A-Za-z.\-]*)")
+# The engrava pin in the reproduce block: ``pip install "engrava[<extras>]==X.Y.Z"``; the extras
+# are optional for the match, but the README names them so the embedders are installed.
+ENGRAVA_PIN_RE = re.compile(r"engrava(?:\[[a-z0-9,\-]+\])?==([0-9][0-9A-Za-z.\-]*)")
 
 # Make targets the recipe depends on; a rename must fail CI with a precise message.
 REQUIRED_MAKE_TARGETS = ("install", "validate", "leaderboard")
@@ -142,7 +143,7 @@ def test_reproduce_block_documents_the_expected_commands() -> None:
         )
     assert ENGRAVA_PIN_RE.search(joined), (
         "reproduce recipe in README.md no longer pins the engrava version "
-        f'(expected a `pip install "engrava==X.Y.Z"` line); found: {commands}'
+        f'(expected a `pip install "engrava[<extras>]==X.Y.Z"` line); found: {commands}'
     )
 
 
@@ -331,7 +332,7 @@ def _is_droppable(command: str) -> bool:
     """Return whether ``command`` is one of the recipe's known-droppable setup lines.
 
     Matches only the specific clone / cd / venv-activate / ``make install`` /
-    ``pip install "engrava==..."`` / paid-env-export lines actually present in the
+    ``pip install "engrava[...]==..."`` / paid-env-export lines actually present in the
     current recipe. A new documented line (e.g. a future ``export SOME_SETTING=x``)
     does NOT match and is therefore surfaced as unmapped rather than silently dropped.
 
@@ -358,7 +359,7 @@ def _is_droppable(command: str) -> bool:
         return False
     if command.startswith(_DROPPABLE_PREFIXES):
         return True
-    return command.startswith("pip install") and "engrava==" in command
+    return command.startswith("pip install") and ENGRAVA_PIN_RE.search(command) is not None
 
 
 def _offline_commands(block: ShellBlock) -> list[str]:
@@ -534,3 +535,22 @@ def test_the_readme_pin_matches_the_packaged_dependency() -> None:
         f"engrava=={packaged.group(1)}; a reader following the recipe would install a different "
         "engrava than the one this repository packages"
     )
+
+
+def test_the_readme_pin_installs_the_embedding_extras() -> None:
+    """The README pin names the embedding extras the runner needs.
+
+    A bare ``engrava`` install has no embedding backend: the local embedder needs
+    ``sentence-transformers`` and the OpenAI embedder needs ``httpx``, and both come only with
+    engrava's ``embeddings-local`` and ``embeddings-openai`` extras. A pin without them leaves a
+    reader whose environment was not set up by ``make install`` with a runner that stops on a
+    missing embedder.
+    """
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    pins = re.findall(r"pip install \"engrava(\[[^\]]*\])?==", readme)
+    assert pins, "the README has no engrava pin"
+    for extras in pins:
+        names = set(extras.strip("[]").split(",")) if extras else set()
+        assert {"embeddings-local", "embeddings-openai"} <= names, (
+            f"a README engrava pin installs no embedder: extras {extras or 'none'}"
+        )

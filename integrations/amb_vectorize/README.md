@@ -1,7 +1,7 @@
 # Agent Memory Benchmark (AMB) Integration
 
 This directory contains the public integration artifact for evaluating
-`engrava==0.8.0` as an Agent Memory Benchmark memory provider.
+`engrava==0.8.1` as an Agent Memory Benchmark memory provider.
 
 The upstream benchmark repository is:
 
@@ -39,12 +39,11 @@ models are part of the comparability contract.
 Inside an AMB checkout:
 
 ```bash
-uv pip install "engrava==0.8.0" aiosqlite tiktoken
+uv pip install "engrava[embeddings-local]==0.8.1" aiosqlite tiktoken
 ```
 
 The default embedding backend is a network-free local SentenceTransformer, so the
-memory path needs no API key. Add `sentence-transformers` if the AMB environment
-does not already provide it.
+memory path needs no API key. The `embeddings-local` extra installs it.
 
 ## Wire the Provider
 

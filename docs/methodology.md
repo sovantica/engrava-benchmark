@@ -36,7 +36,7 @@ that moves the number:
 - a **reproduction artifact** (2-field hypotheses, judge labels, retrieval log, full
   config) with a `sha256` `artifact_checksum`.
 
-Anyone can `pip install engrava==<version>`, run the named runner, and reproduce the
+Anyone can install engrava at that version with its embedding extras, run the named runner, and reproduce the
 number; the artifact lets them audit it without re-running.
 
 ## Provenance + verification

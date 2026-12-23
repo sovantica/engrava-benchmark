@@ -9,7 +9,8 @@ with one adapter file. Current results: [engrava.ai/benchmarks](https://engrava.
 The memory database under test: [Engrava](https://github.com/sovantica/engrava).
 
 This repo is **not** a pip package. The unit of distribution is the repo itself:
-clone it, `pip install engrava==<version>`, run a runner, reproduce a number.
+clone it, install engrava with its embedding extras at the version a result names, run a
+runner, reproduce a number.
 
 ## What's here
 
@@ -45,7 +46,7 @@ cd engrava-benchmark
 # 2. set up + pin the engrava version named by the result you want to reproduce
 python -m venv .venv && source .venv/bin/activate
 make install
-pip install "engrava==0.8.0"   # <- must equal the engrava_version in the result row
+pip install "engrava[embeddings-local,embeddings-openai]==0.8.1"   # <- must equal the engrava_version in the result row
 
 # 3. point the runner at the dataset this result pins: the CLEANED LongMemEval-S split
 #    from Hugging Face `xiaowu0162/longmemeval-cleaned` (file: longmemeval_s_cleaned.json),

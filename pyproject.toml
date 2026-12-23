@@ -20,7 +20,7 @@ classifiers = [
 ]
 dependencies = [
     # `engrava` is required to RUN the Engrava adapter, but is pinned at
-    # reproduction time (clone -> pip install engrava==<version-from-result>).
+    # reproduction time (clone -> pip install "engrava[...]==<version-from-result>").
     # The repo itself is not a pip package; the unit of distribution is the repo.
     "jsonschema>=4.21",
     # The official reader's context assembly truncates with the gpt-4o tokenizer;
@@ -35,7 +35,7 @@ dependencies = [
 # The `embeddings-openai` extra pulls httpx, which the canonical `openai:` embedder
 # needs; the openai SDK no longer brings it in (3.x depends on httpx2).
 engrava = [
-    "engrava[embeddings-local,embeddings-openai]==0.8.0",
+    "engrava[embeddings-local,embeddings-openai]==0.8.1",
     "aiosqlite>=0.20",
 ]
 # The OpenAI-direct reader + judge for a real (paid) canonical run.
