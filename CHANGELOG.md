@@ -5,6 +5,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Track the engrava 0.8.1 line; the packaged extra and the documented install now name the same version.
+
+### Fixed
+
+- The documented engrava pin installs the embedding extras, so a run does not stop on a missing embedder.
+
 ## [0.3.1] - 2026-12-23
 
 ### Added

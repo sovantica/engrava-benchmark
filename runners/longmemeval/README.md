@@ -65,7 +65,7 @@ run; set the public dataset path first:
 ```bash
 export OPENAI_API_KEY=...      # OpenAI-direct; never committed
 export ENGRAVA_BENCH_LONGMEMEVAL_S=<path-to>/longmemeval_s_cleaned.json  # the CLEANED split (see Dataset below)
-pip install "engrava==<version>"   # the version the result will disclose
+pip install "engrava[embeddings-local,embeddings-openai]==<version>"   # the version the result will disclose
 python runners/longmemeval/run.py
 # then: make validate
 ```
